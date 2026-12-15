@@ -1,6 +1,4 @@
-
 name: Build TALE Android APK
-
 on:
   workflow_dispatch:
   push:
