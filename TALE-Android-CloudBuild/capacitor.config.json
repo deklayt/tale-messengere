@@ -1,0 +1,6 @@
+{
+  "appId": "com.tale.app",
+  "appName": "TALE",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}

@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#c1121f" />
+  <meta name="description" content="TALE — мессенджер с чатами, звонками, группами и файлами" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TALE" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <title>TALE</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Экран входа -->
+  <div id="auth-screen" class="screen">
+    <div class="auth-card">
+      <div class="logo">
+        <div class="logo-icon">T</div>
+        <h1>TALE</h1>
+        <p class="subtitle">Чаты • Группы • Звонки • Файлы</p>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="login">Вход</button>
+        <button class="tab" data-tab="register">Регистрация</button>
+        <button class="tab" data-tab="phone">Телефон</button>
+      </div>
+
+      <form id="login-form" class="auth-form">
+        <div class="input-group">
+          <input type="text" id="login-username" placeholder="Username" required autocomplete="username" />
+        </div>
+        <div class="input-group">
+          <input type="password" id="login-password" placeholder="Пароль" required autocomplete="current-password" />
+        </div>
+        <button type="submit" class="btn primary">Войти</button>
+        <p class="error" id="login-error"></p>
+      </form>
+
+      <form id="register-form" class="auth-form hidden">
+        <div class="input-group">
+          <input type="text" id="reg-username" placeholder="Username (a–z, 0–9, _)" required autocomplete="username" maxlength="20" />
+        </div>
+        <p class="field-hint">Латиница, цифры и _, минимум 4 символа. По этому имени вас найдут в чатах.</p>
+        <div class="input-group">
+          <input type="password" id="reg-password" placeholder="Пароль" required autocomplete="new-password" />
+        </div>
+        <div class="input-group">
+          <input type="password" id="reg-password2" placeholder="Повторите пароль" required autocomplete="new-password" />
+        </div>
+        <button type="submit" class="btn primary">Зарегистрироваться</button>
+        <p class="error" id="register-error"></p>
+      </form>
+
+      <form id="phone-form" class="auth-form hidden">
+        <div class="input-group">
+          <input type="tel" id="phone-number" placeholder="+7 900 123-45-67" required autocomplete="tel" />
+        </div>
+        <div class="input-group hidden" id="code-group">
+          <input type="text" id="phone-code" placeholder="Код из SMS" inputmode="numeric" maxlength="6" autocomplete="one-time-code" />
+        </div>
+        <div class="input-group hidden" id="phone-username-group">
+          <input type="text" id="phone-username" placeholder="Придумайте username (a–z, 0–9, _)" maxlength="20" />
+        </div>
+        <p class="field-hint hidden" id="phone-username-hint">Юзернейм: латиница, цифры и _, минимум 4. По нему вас найдут.</p>
+        <button type="button" class="btn primary" id="phone-send-code">Получить код</button>
+        <button type="submit" class="btn primary hidden" id="phone-verify-btn">Войти</button>
+        <p class="hint" id="phone-hint" style="text-align:center;font-size:12px;color:var(--text-secondary);margin-top:8px;"></p>
+        <p class="error" id="phone-error"></p>
+      </form>
+
+      <p class="server-status" id="server-status">Подключение к серверу...</p>
+
+      <div class="server-config" style="margin-top:14px;">
+        <button type="button" class="btn secondary" id="toggle-server-cfg" style="width:100%;padding:10px;font-size:13px;">⚙ Адрес сервера</button>
+        <div id="server-cfg-panel" class="hidden" style="margin-top:10px;">
+          <div class="input-group">
+            <input type="text" id="server-url-input" placeholder="http://192.168.1.10:3000" />
+          </div>
+          <button type="button" class="btn primary" id="save-server-url" style="width:100%;margin-top:8px;">Сохранить и подключить</button>
+          <p style="font-size:11px;color:var(--text-secondary);margin-top:8px;text-align:center;">
+            На телефоне укажи IP компьютера в Wi‑Fi, например http://192.168.0.5:3000
+          </p>
+        </div>
+      </div>
+
+      <p class="install-hint" id="install-hint" style="display:none;text-align:center;font-size:12px;color:var(--text-secondary);margin-top:12px;">
+        Android: Chrome → «Установить приложение». Или собери APK (см. README).
+      </p>
+    </div>
+  </div>
+
+  <!-- Основной экран -->
+  <div id="app-screen" class="screen hidden">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="user-info" id="open-profile" title="Открыть профиль" style="cursor:pointer;">
+          <div class="avatar-wrap">
+            <div class="avatar frame-none" id="current-avatar">?</div>
+          </div>
+          <div>
+            <div class="username" id="current-username">Пользователь</div>
+            <div class="status online" id="connection-status">в сети</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:4px;">
+          <button class="icon-btn" id="settings-btn" title="Настройки">⚙</button>
+          <button class="icon-btn" id="logout-btn" title="Выйти">⏻</button>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <input type="text" id="search-chats" placeholder="Поиск чатов..." />
+      </div>
+
+      <div class="chats-list" id="chats-list"></div>
+
+      <div class="sidebar-actions">
+        <button class="btn secondary" id="new-chat-btn">+ Чат</button>
+        <button class="btn secondary" id="new-group-btn">+ Группа</button>
+      </div>
+    </aside>
+
+    <main class="chat-area">
+      <div class="chat-header" id="chat-header">
+        <button class="back-btn" id="back-btn">←</button>
+        <div class="chat-title">
+          <div class="avatar small" id="chat-avatar">#</div>
+          <div>
+            <div class="name" id="chat-name">Выберите чат</div>
+            <div class="meta" id="chat-meta"></div>
+          </div>
+        </div>
+        <div class="call-buttons hidden" id="call-buttons">
+          <button class="icon-btn call-btn" id="voice-call-btn" title="Голосовой звонок">📞</button>
+          <button class="icon-btn call-btn" id="video-call-btn" title="Видеозвонок">📹</button>
+        </div>
+      </div>
+
+      <div class="messages" id="messages">
+        <div class="empty-state">
+          <div class="empty-icon">💬</div>
+          <p>Выберите чат или создайте новый</p>
+        </div>
+      </div>
+
+      <div class="message-input-area hidden" id="input-area">
+        <button class="emoji-btn" id="emoji-btn" title="Эмодзи">😊</button>
+        <button class="sticker-btn" id="sticker-btn" title="Стикеры">🎭</button>
+        <button class="attach-btn" id="attach-btn" title="Прикрепить файл">📎</button>
+        <button class="voice-btn" id="voice-btn" title="Голосовое сообщение">🎤</button>
+        <input type="file" id="file-input" hidden accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.zip,.rar,audio/*,.mp3,.ogg,.wav,.webm,.m4a,.mp4" />
+        <form id="message-form">
+          <input type="text" id="message-input" placeholder="Напишите сообщение..." autocomplete="off" />
+          <button type="submit" class="send-btn" title="Отправить">➤</button>
+        </form>
+      </div>
+
+      <!-- Запись голоса -->
+      <div class="recording-bar hidden" id="recording-bar">
+        <div class="rec-dot"></div>
+        <span id="recording-time">0:00</span>
+        <button class="btn secondary" id="cancel-recording">Отмена</button>
+        <button class="btn primary" id="send-recording">Отправить</button>
+      </div>
+
+      <div class="emoji-picker hidden" id="emoji-picker">
+        <div class="emoji-grid" id="emoji-grid"></div>
+      </div>
+
+      <div class="sticker-picker hidden" id="sticker-picker">
+        <div class="sticker-grid" id="sticker-grid"></div>
+      </div>
+
+      <!-- Превью файла перед отправкой -->
+      <div class="file-preview hidden" id="file-preview">
+        <span id="file-preview-name"></span>
+        <button id="file-preview-cancel">✕</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Модалка нового чата -->
+  <div id="new-chat-modal" class="modal hidden">
+    <div class="modal-content">
+      <h3>Новый чат</h3>
+      <p class="hint">Введите username (a–z, 0–9, _)</p>
+      <input type="text" id="new-chat-username" placeholder="username" />
+      <div class="modal-actions">
+        <button class="btn secondary" id="cancel-new-chat">Отмена</button>
+        <button class="btn primary" id="create-chat">Создать</button>
+      </div>
+      <p class="error" id="new-chat-error"></p>
+    </div>
+  </div>
+
+  <!-- Модалка новой группы -->
+  <div id="new-group-modal" class="modal hidden">
+    <div class="modal-content">
+      <h3>Новая группа</h3>
+      <p class="hint">Название группы</p>
+      <input type="text" id="group-name" placeholder="Название группы" />
+      <p class="hint" style="margin-top:12px">Участники (через запятую)</p>
+      <input type="text" id="group-members" placeholder="user1, user2, user3" />
+      <div class="modal-actions">
+        <button class="btn secondary" id="cancel-new-group">Отмена</button>
+        <button class="btn primary" id="create-group">Создать</button>
+      </div>
+      <p class="error" id="new-group-error"></p>
+    </div>
+  </div>
+
+  <!-- Настройки -->
+  <!-- Профиль -->
+  <div id="profile-modal" class="modal hidden">
+    <div class="modal-content profile-panel">
+      <div class="profile-banner banner-default" id="profile-banner"></div>
+      <div class="profile-avatar-row">
+        <div class="avatar-wrap large">
+          <div class="avatar large frame-none" id="profile-avatar">?</div>
+        </div>
+        <div class="profile-meta">
+          <div class="profile-name" id="profile-name">user</div>
+          <div class="profile-time" id="profile-time">Время в TALE: 0 мин</div>
+        </div>
+      </div>
+
+      <p class="hint">Рамка аватарки</p>
+      <div class="cosmetic-grid" id="profile-frames"></div>
+
+      <p class="hint" style="margin-top:12px;">Баннер</p>
+      <div class="cosmetic-grid" id="profile-banners"></div>
+
+      <div class="modal-actions" style="margin-top:16px;">
+        <button class="btn primary" id="close-profile" style="width:100%;">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="settings-modal" class="modal hidden">
+    <div class="modal-content settings-panel">
+      <h3>Настройки TALE</h3>
+
+      <p class="hint">Тема</p>
+      <div class="theme-options" id="theme-options">
+        <button type="button" class="theme-swatch active" data-theme="crimson" title="Багровая" style="background:linear-gradient(135deg,#c1121f,#4a0008)"></button>
+        <button type="button" class="theme-swatch" data-theme="blood" title="Кровавая" style="background:linear-gradient(135deg,#8b0000,#1a0000)"></button>
+        <button type="button" class="theme-swatch" data-theme="rose" title="Розовая" style="background:linear-gradient(135deg,#e63980,#5c1a3a)"></button>
+        <button type="button" class="theme-swatch" data-theme="ember" title="Угольная" style="background:linear-gradient(135deg,#ff6b35,#2a0a0a)"></button>
+        <button type="button" class="theme-swatch" data-theme="violet" title="Фиолетовая" style="background:linear-gradient(135deg,#9b2226,#240046)"></button>
+      </div>
+
+      <p class="hint" style="margin-top:14px">Фон чата</p>
+      <div class="theme-options" id="wallpaper-options">
+        <button type="button" class="theme-swatch active" data-wall="default" style="background:#0d0a0a"></button>
+        <button type="button" class="theme-swatch" data-wall="grid" style="background:#120808;background-image:linear-gradient(rgba(193,18,31,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(193,18,31,.08) 1px,transparent 1px);background-size:24px 24px"></button>
+        <button type="button" class="theme-swatch" data-wall="glow" style="background:radial-gradient(circle at 30% 40%,#3a1018,#0d0a0a 70%)"></button>
+        <button type="button" class="theme-swatch" data-wall="dots" style="background:#0d0a0a;background-image:radial-gradient(rgba(193,18,31,.25) 1px,transparent 1px);background-size:16px 16px"></button>
+      </div>
+
+      <p class="hint" style="margin-top:14px">Звуки</p>
+      <label class="settings-row">
+        <span>Звуки действий</span>
+        <input type="checkbox" id="sound-enabled" checked />
+      </label>
+      <label class="settings-row">
+        <span>Громкость</span>
+        <input type="range" id="sound-volume" min="0" max="100" value="70" />
+      </label>
+      <button type="button" class="btn secondary" id="test-sound" style="width:100%;margin-top:8px;padding:10px;">▶ Проверить звук</button>
+
+      <p class="hint" style="margin-top:14px">Эффекты</p>
+      <label class="settings-row">
+        <span>Анимации</span>
+        <input type="checkbox" id="anim-enabled" checked />
+      </label>
+      <label class="settings-row">
+        <span>Свечение</span>
+        <input type="checkbox" id="glow-enabled" checked />
+      </label>
+
+      <div class="modal-actions" style="margin-top:18px;">
+        <button class="btn primary" id="close-settings" style="width:100%;">Готово</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Экран звонка -->
+  <div id="call-screen" class="call-screen hidden">
+    <div class="call-content">
+      <div class="call-avatar" id="call-avatar">?</div>
+      <div class="call-name" id="call-name">Пользователь</div>
+      <div class="call-status" id="call-status">Вызов...</div>
+
+      <video id="remote-video" class="remote-video" autoplay playsinline></video>
+      <video id="local-video" class="local-video" autoplay playsinline muted></video>
+
+      <div class="call-controls">
+        <button class="call-control-btn mute" id="mute-btn" title="Микрофон">🎤</button>
+        <button class="call-control-btn camera hidden" id="camera-btn" title="Камера">📷</button>
+        <button class="call-control-btn end" id="end-call-btn" title="Завершить">📞</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Входящий звонок -->
+  <div id="incoming-call" class="incoming-call hidden">
+    <div class="incoming-content">
+      <div class="call-avatar" id="incoming-avatar">?</div>
+      <div class="call-name" id="incoming-name">Кто-то</div>
+      <div class="call-status">Входящий звонок...</div>
+      <div class="incoming-actions">
+        <button class="call-control-btn accept" id="accept-call-btn">✓</button>
+        <button class="call-control-btn end" id="reject-call-btn">✕</button>
+      </div>
+    </div>
+  </div>
+
+  
+  <script src="app-lite.js"></script>
+</body>
+</html>
